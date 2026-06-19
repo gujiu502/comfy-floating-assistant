@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up Gujiu PDF database and PDF storage
+Requires=docker.service
+After=docker.service adapp.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/adapp/deploy
+ExecStart=/opt/adapp/deploy/scripts/backup.sh
+TimeoutStartSec=0
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

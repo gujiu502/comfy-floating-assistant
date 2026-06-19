@@ -1,0 +1,19 @@
+[Unit]
+Description=Gujiu PDF application (Docker Compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/adapp/deploy/.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/adapp/deploy
+ExecStart=/opt/adapp/deploy/scripts/deploy.sh
+ExecReload=/opt/adapp/deploy/scripts/update.sh
+ExecStop=/usr/bin/docker compose --project-directory /opt/adapp/deploy --env-file /opt/adapp/deploy/.env -f /opt/adapp/deploy/docker-compose.yml down
+TimeoutStartSec=0
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

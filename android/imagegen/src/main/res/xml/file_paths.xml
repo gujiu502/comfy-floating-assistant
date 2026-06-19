@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="generated_files" path="generated/" />
+    <cache-path name="generated_cache" path="generated/" />
+    <cache-path name="update_cache" path="updates/" />
+    <external-cache-path name="generated_external_cache" path="generated/" />
+</paths>

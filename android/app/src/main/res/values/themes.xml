@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GujiuPdf" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorSurface">@color/canvas</item>
+        <item name="colorOnSurface">@color/charcoal</item>
+        <item name="colorError">@color/error</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="materialButtonStyle">@style/Widget.GujiuPdf.Button</item>
+    </style>
+
+    <style name="Widget.GujiuPdf.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">8dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Widget.GujiuPdf.Card" parent="Widget.Material3.CardView.Outlined">
+        <item name="cardCornerRadius">12dp</item>
+        <item name="strokeColor">@color/hairline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <style name="Widget.GujiuPdf.ReaderFloatingButton" parent="Widget.Material3.Button">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">@color/reader_floating_tint</item>
+        <item name="cornerRadius">999dp</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconTint">@color/reader_floating_icon_tint</item>
+        <item name="rippleColor">#330066CC</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">#26000000</item>
+    </style>
+
+    <style name="Widget.GujiuPdf.ReaderFloatingPrimaryButton" parent="Widget.GujiuPdf.ReaderFloatingButton">
+        <item name="backgroundTint">@color/reader_primary_floating_tint</item>
+        <item name="iconTint">@android:color/white</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="Widget.GujiuPdf.ReaderImageButton" parent="Widget.AppCompat.ImageButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_reader_floating_control</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:tint">@color/reader_floating_icon_tint</item>
+    </style>
+
+    <style name="Widget.GujiuPdf.ReaderPrimaryImageButton" parent="Widget.GujiuPdf.ReaderImageButton">
+        <item name="android:layout_width">56dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@drawable/bg_reader_primary_control</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:tint">@android:color/white</item>
+    </style>
+</resources>

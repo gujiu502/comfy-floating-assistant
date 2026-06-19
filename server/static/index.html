@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>故旧 PDF 管理台</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <section class="login-shell" id="loginView">
+      <div class="login-brand">
+        <span class="brand-mark">故</span>
+        <div>
+          <strong>故旧 PDF</strong>
+          <span>轻量文档管理系统</span>
+        </div>
+      </div>
+      <form class="login-card" id="loginForm">
+        <span class="eyebrow">ADMIN CONSOLE</span>
+        <h1>欢迎回来</h1>
+        <p>登录后管理 PDF 文件、目录和系统状态。</p>
+        <label>
+          <span>用户名</span>
+          <input id="username" name="username" autocomplete="username" required />
+        </label>
+        <label>
+          <span>密码</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="button button-primary button-wide" type="submit">登录管理台</button>
+        <div class="form-error" id="loginError" role="alert"></div>
+      </form>
+    </section>
+
+    <div class="app-shell is-hidden" id="appView">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark">故</span>
+          <div><strong>故旧 PDF</strong><span>管理控制台</span></div>
+        </div>
+        <nav aria-label="主导航">
+          <button class="nav-item active" data-section="files"><span>▤</span>文件管理</button>
+          <button class="nav-item" data-section="overview"><span>◫</span>系统概览</button>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="user-chip">
+            <span class="avatar" id="userAvatar">管</span>
+            <div><strong id="currentUser">管理员</strong><span>系统管理员</span></div>
+          </div>
+          <button class="button button-on-dark" id="logoutButton">退出登录</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" aria-label="打开菜单">☰</button>
+          <div>
+            <span class="eyebrow">DOCUMENT WORKSPACE</span>
+            <h1 id="pageTitle">文件管理</h1>
+          </div>
+          <div class="top-actions">
+            <button class="button button-secondary" id="newFolderButton">新建文件夹</button>
+            <label class="button button-primary upload-button">
+              上传 PDF
+              <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+            </label>
+          </div>
+        </header>
+
+        <div class="content-wrap">
+          <section class="upload-progress is-hidden" id="uploadProgress" aria-live="polite">
+            <div><strong id="uploadFileName">正在上传</strong><span id="uploadDetail">准备分片...</span></div>
+            <progress id="uploadMeter" max="100" value="0"></progress>
+            <button class="button button-secondary" id="cancelUpload" type="button">取消上传</button>
+          </section>
+          <section class="stats-grid" aria-label="系统统计">
+            <article class="stat-card stat-lavender"><span>PDF 文件</span><strong id="pdfCount">--</strong><small>已收录文档</small></article>
+            <article class="stat-card stat-mint"><span>存储占用</span><strong id="bytesUsed">--</strong><small>当前磁盘用量</small></article>
+            <article class="stat-card stat-peach"><span>活跃用户</span><strong id="userCount">--</strong><small>可登录账号</small></article>
+          </section>
+
+          <section class="panel" id="filesSection">
+            <div class="panel-toolbar">
+              <nav class="breadcrumbs" id="breadcrumbs" aria-label="文件路径"></nav>
+              <label class="search-box">
+                <span>⌕</span>
+                <input id="searchInput" type="search" placeholder="搜索当前文件夹" />
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>名称</th><th>类型</th><th>大小</th><th>修改时间</th><th class="actions-column">操作</th></tr></thead>
+                <tbody id="fileRows"></tbody>
+              </table>
+              <div class="empty-state is-hidden" id="emptyState">
+                <span class="empty-icon">PDF</span>
+                <h2>这里还没有文件</h2>
+                <p>上传第一份 PDF，或创建文件夹整理资料。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel is-hidden" id="overviewSection">
+            <div class="panel-heading"><div><span class="eyebrow">RECENT ACTIVITY</span><h2>最近活动</h2></div><button class="button button-secondary" id="refreshButton">刷新</button></div>
+            <div class="activity-list" id="activityList"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="formDialog">
+      <form method="dialog" class="dialog-card" id="dialogForm">
+        <div><span class="eyebrow">FILE ACTION</span><h2 id="dialogTitle">新建文件夹</h2></div>
+        <label><span id="dialogLabel">名称</span><input id="dialogInput" required /></label>
+        <p class="dialog-hint" id="dialogHint"></p>
+        <div class="dialog-actions"><button class="button button-secondary" value="cancel">取消</button><button class="button button-primary" id="dialogConfirm" value="default">确认</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="confirmDialog">
+      <form method="dialog" class="dialog-card">
+        <div><span class="eyebrow eyebrow-danger">DANGER ZONE</span><h2>确认删除</h2></div>
+        <p id="confirmMessage">删除后无法恢复。</p>
+        <div class="dialog-actions"><button class="button button-secondary" value="cancel">取消</button><button class="button button-danger" id="confirmDelete" value="default">删除</button></div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

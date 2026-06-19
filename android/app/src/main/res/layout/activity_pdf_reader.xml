@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/reader_backdrop"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <com.gujiu.pdf.ui.PdfPageView
+        android:id="@+id/pdf_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/reader_backdrop" />
+
+    <ProgressBar
+        android:id="@+id/progress"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:indeterminateTint="@color/reader_action_blue"
+        android:visibility="gone" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/back_button"
+        style="@style/Widget.GujiuPdf.ReaderImageButton"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:contentDescription="@string/go_back"
+        app:srcCompat="@drawable/ic_back" />
+
+    <HorizontalScrollView
+        android:id="@+id/tool_panel"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="84dp"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/tool_browse"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/tool_browse"
+                app:srcCompat="@drawable/ic_reader_browse" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/tool_pen"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/tool_pen"
+                app:srcCompat="@drawable/ic_reader_pen" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/tool_highlighter"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/tool_highlighter"
+                app:srcCompat="@drawable/ic_reader_highlight" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/tool_eraser"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/tool_eraser"
+                app:srcCompat="@drawable/ic_reader_eraser" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/color_button"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/tool_color"
+                app:srcCompat="@drawable/ic_reader_palette" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/width_button"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/tool_width"
+                app:srcCompat="@drawable/ic_reader_width" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/undo_button"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/undo"
+                app:srcCompat="@drawable/ic_reader_undo" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/redo_button"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/redo"
+                app:srcCompat="@drawable/ic_reader_redo" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/clear_page_button"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/clear_page"
+                app:srcCompat="@drawable/ic_reader_clear" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/fit_page_button"
+                style="@style/Widget.GujiuPdf.ReaderImageButton"
+                android:contentDescription="@string/reset_zoom"
+                app:srcCompat="@drawable/ic_reader_fit" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/page_text"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="84dp"
+        android:background="@drawable/bg_reader_page_indicator"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/tools_button"
+        style="@style/Widget.GujiuPdf.ReaderPrimaryImageButton"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="16dp"
+        android:contentDescription="@string/show_tools"
+        app:srcCompat="@drawable/ic_reader_tools" />
+</FrameLayout>

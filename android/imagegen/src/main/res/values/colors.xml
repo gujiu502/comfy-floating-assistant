@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#5645D4</color>
+    <color name="primary_pressed">#4534B3</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="canvas">#FFFFFF</color>
+    <color name="surface">#F6F5F4</color>
+    <color name="surface_soft">#FAFAF9</color>
+    <color name="hairline">#E5E3DF</color>
+    <color name="hairline_strong">#C8C4BE</color>
+    <color name="ink">#1A1A1A</color>
+    <color name="charcoal">#37352F</color>
+    <color name="slate">#5D5B54</color>
+    <color name="steel">#787671</color>
+    <color name="error">#E03131</color>
+    <color name="success">#1AAE39</color>
+    <color name="floating_shadow">#33000000</color>
+</resources>

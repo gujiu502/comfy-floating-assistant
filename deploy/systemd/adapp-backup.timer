@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Gujiu PDF backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=10m
+Unit=adapp-backup.service
+
+[Install]
+WantedBy=timers.target

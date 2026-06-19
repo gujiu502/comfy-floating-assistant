@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_horizontal_margin">16dp</dimen>
+    <dimen name="content_max_width">840dp</dimen>
+    <dimen name="list_item_height">72dp</dimen>
+</resources>
+

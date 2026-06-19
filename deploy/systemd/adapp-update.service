@@ -1,0 +1,10 @@
+[Unit]
+Description=Build and deploy the latest Gujiu PDF server source
+Requires=docker.service
+After=docker.service network-online.target adapp.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/adapp/deploy
+ExecStart=/opt/adapp/deploy/scripts/update.sh
+TimeoutStartSec=0

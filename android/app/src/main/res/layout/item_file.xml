@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" style="@style/Widget.GujiuPdf.Card" android:layout_width="match_parent" android:layout_height="@dimen/list_item_height" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" app:cardBackgroundColor="@color/canvas">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="8dp">
+        <ImageView android:id="@+id/file_icon" android:layout_width="32dp" android:layout_height="32dp" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/name_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="middle" android:maxLines="1" android:textColor="@color/charcoal" android:textSize="16sp" android:textStyle="bold" />
+            <TextView android:id="@+id/meta_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:maxLines="1" android:textColor="@color/steel" android:textSize="13sp" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/action_button" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/download" android:src="@android:drawable/stat_sys_download" app:tint="@color/primary" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,37 @@
+# Local secrets and runtime data
+.env
+*.keystore
+*.jks
+*.log
+*.apk
+*.db
+server/data/
+server/storage/
+server/.runtime-test/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+captures/
+.idea/
+*.iml
+
+# Local Android/Comfy debug artifacts
+android/*.png
+android/*payload*.json
+android/comfy_*.json
+android/object_info*.json
+android/image_*.json
+android/image_*.local.json
+
+# Editors and OS
+.vscode/
+.DS_Store
+Thumbs.db
