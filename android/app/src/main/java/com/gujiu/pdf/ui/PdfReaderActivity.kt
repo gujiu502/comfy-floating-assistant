@@ -16,6 +16,7 @@ import com.gujiu.pdf.data.files.AnnotationStore
 import com.gujiu.pdf.data.model.InkStroke
 import com.gujiu.pdf.databinding.ActivityPdfReaderBinding
 import com.gujiu.pdf.gujiuApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.ArrayDeque
@@ -47,15 +48,15 @@ class PdfReaderActivity : AppCompatActivity() {
         binding = ActivityPdfReaderBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.backButton.setOnClickListener { finish() }
+        binding.readerReturn.setOnClickListener { finish() }
         val file = intent.getStringExtra(EXTRA_FILE)?.let(::File)
         if (file == null || !file.exists() || !gujiuApp.localLibrary.isInLibrary(file)) {
-            AppToast.show(this, getString(R.string.pdf_open_failed, getString(R.string.unknown_error)), long = true)
-            finish()
+            showOpenError(getString(R.string.unknown_error))
             return
         }
 
         annotationStore = AnnotationStore(file)
-        binding.backButton.setOnClickListener { finish() }
         binding.toolsButton.setOnClickListener { setToolsExpanded(!toolsExpanded) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -71,14 +72,18 @@ class PdfReaderActivity : AppCompatActivity() {
             updateHistoryButtons()
             runCatching { binding.pdfView.open(file) }
                 .onFailure { error ->
-                    AppToast.show(
-                        this@PdfReaderActivity,
-                        getString(R.string.pdf_open_failed, error.message ?: getString(R.string.unknown_error)),
-                        long = true,
-                    )
-                    finish()
+                    if (error is CancellationException) throw error
+                    showOpenError(error.message ?: getString(R.string.unknown_error))
                 }
         }
+    }
+
+    private fun showOpenError(detail: String) {
+        binding.pdfView.visibility = View.GONE
+        binding.progress.visibility = View.GONE
+        binding.toolsButton.visibility = View.GONE
+        binding.errorPanel.visibility = View.VISIBLE
+        binding.readerError.text = getString(R.string.pdf_open_failed, detail)
     }
 
     private fun configureReaderCallbacks() {

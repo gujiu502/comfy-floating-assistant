@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#5645D4</color>
-    <color name="primary_pressed">#4534B3</color>
+    <color name="primary">#126454</color>
+    <color name="primary_pressed">#0D4D40</color>
+    <color name="nav_bar">#123D33</color>
+    <color name="nav_content">#E5EFE8</color>
     <color name="on_primary">#FFFFFF</color>
     <color name="canvas">#FFFFFF</color>
-    <color name="surface">#F6F5F4</color>
-    <color name="surface_soft">#FAFAF9</color>
-    <color name="hairline">#E5E3DF</color>
-    <color name="hairline_strong">#C8C4BE</color>
-    <color name="ink">#1A1A1A</color>
-    <color name="charcoal">#37352F</color>
-    <color name="slate">#5D5B54</color>
-    <color name="steel">#787671</color>
+    <color name="surface">#E5EFE8</color>
+    <color name="surface_soft">#F5F3EC</color>
+    <color name="hairline">#D9DED5</color>
+    <color name="hairline_strong">#A9B4AB</color>
+    <color name="ink">#192724</color>
+    <color name="charcoal">#293B35</color>
+    <color name="slate">#42554D</color>
+    <color name="steel">#50635B</color>
     <color name="error">#E03131</color>
     <color name="annotation_red">#E03131</color>
-    <color name="reader_backdrop">#1D1D1F</color>
-    <color name="reader_action_blue">#0066CC</color>
-    <color name="reader_action_blue_pressed">#0071E3</color>
+    <color name="reader_backdrop">#192724</color>
+    <color name="reader_action_blue">#126454</color>
+    <color name="reader_action_blue_pressed">#0D4D40</color>
 </resources>

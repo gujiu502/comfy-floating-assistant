@@ -11,11 +11,14 @@ class ApiClientFactory(private val credentialStore: CredentialStore) {
     @Volatile private var cachedBaseUrl: String? = null
     @Volatile private var cachedService: ApiService? = null
 
-    private val client = OkHttpClient.Builder()
+    private val loginClient = OkHttpClient.Builder()
         .retryOnConnectionFailure(true)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    private val client = loginClient.newBuilder()
         .addInterceptor { chain ->
             val token = credentialStore.token
             val builder = chain.request().newBuilder()
@@ -39,17 +42,21 @@ class ApiClientFactory(private val credentialStore: CredentialStore) {
         val existing = cachedService
         if (existing != null && cachedBaseUrl == baseUrl) return existing
 
-        return Retrofit.Builder()
+        return createService(baseUrl, client).also {
+            cachedBaseUrl = baseUrl
+            cachedService = it
+        }
+    }
+
+    fun loginService(baseUrl: String): ApiService = createService(baseUrl, loginClient)
+
+    private fun createService(baseUrl: String, client: OkHttpClient): ApiService =
+        Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
-            .also {
-                cachedBaseUrl = baseUrl
-                cachedService = it
-            }
-    }
 
     @Synchronized
     fun invalidate() {

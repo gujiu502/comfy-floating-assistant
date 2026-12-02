@@ -13,6 +13,33 @@
         android:layout_height="match_parent"
         android:background="@color/reader_backdrop" />
 
+    <LinearLayout
+        android:id="@+id/error_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="24dp"
+        android:background="@drawable/bg_pdf_status"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/reader_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textColor="@color/ink"
+            android:textSize="18sp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reader_return"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/go_back" />
+    </LinearLayout>
+
     <ProgressBar
         android:id="@+id/progress"
         android:layout_width="48dp"
@@ -40,7 +67,8 @@
         android:fillViewport="false"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:scrollbars="none"
+        android:scrollbars="horizontal"
+        android:fadeScrollbars="false"
         android:visibility="gone">
 
         <LinearLayout

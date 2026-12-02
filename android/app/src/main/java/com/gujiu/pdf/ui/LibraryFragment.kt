@@ -38,13 +38,10 @@ class LibraryFragment : Fragment() {
         binding.recycler.layoutManager = LinearLayoutManager(requireContext())
         binding.recycler.adapter = adapter
         binding.refreshButton.setOnClickListener { load() }
-        binding.uploadButton.setOnClickListener {
-            if (BuildConfig.APP_UPLOAD_TOKEN.isBlank()) {
-                AppToast.show(requireContext(), getString(R.string.upload_not_configured), long = true)
-            } else {
-                selectPdf.launch(arrayOf("application/pdf"))
-            }
-        }
+        val canUpload = BuildConfig.APP_UPLOAD_TOKEN.isNotBlank()
+        binding.uploadButton.isEnabled = canUpload
+        binding.uploadHint.visibility = if (canUpload) View.GONE else View.VISIBLE
+        binding.uploadButton.setOnClickListener { selectPdf.launch(arrayOf("application/pdf")) }
     }
 
     override fun onResume() {
@@ -56,7 +53,10 @@ class LibraryFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val files = requireContext().gujiuApp.localLibrary.list()
             adapter.submit(files)
-            binding.statusText.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
+            if (binding.uploadButton.isEnabled || BuildConfig.APP_UPLOAD_TOKEN.isBlank()) {
+                binding.statusText.setText(R.string.empty_library)
+                binding.statusText.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
+            }
         }
     }
 
@@ -73,12 +73,12 @@ class LibraryFragment : Fragment() {
             runCatching {
                 app.uploadRepository.upload(uri) { percent ->
                     activity?.runOnUiThread {
-                        if (_binding != null) binding.statusText.text = getString(R.string.upload_progress, percent)
+                        _binding?.statusText?.text = getString(R.string.upload_progress, percent)
                     }
                 }
             }.onSuccess { result ->
                 AppToast.show(requireContext(), getString(R.string.upload_complete, result.path), long = true)
-                binding.statusText.visibility = View.GONE
+                binding.statusText.text = getString(R.string.upload_complete, result.path)
             }.onFailure { error ->
                 binding.statusText.text = getString(
                     R.string.upload_failed,
@@ -136,6 +136,7 @@ class LibraryFragment : Fragment() {
 
     private fun confirmDelete(file: File) {
         MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.delete)
             .setMessage(getString(R.string.delete_confirm, file.name))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->

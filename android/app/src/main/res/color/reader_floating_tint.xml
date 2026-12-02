@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false" android:color="#73FFFFFF" />
-    <item android:state_checked="true" android:color="#F00066CC" />
+    <item android:state_checked="true" android:color="#F0126454" />
     <item android:state_pressed="true" android:color="#F0D2D2D7" />
     <item android:color="#E6FFFFFF" />
 </selector>

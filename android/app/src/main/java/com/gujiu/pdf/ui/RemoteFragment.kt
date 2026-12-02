@@ -14,6 +14,7 @@ import com.gujiu.pdf.data.files.PathFileUtils
 import com.gujiu.pdf.data.model.RemoteFileItem
 import com.gujiu.pdf.databinding.FragmentRemoteBinding
 import com.gujiu.pdf.gujiuApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -23,6 +24,7 @@ class RemoteFragment : Fragment(), SessionAware {
     private val binding get() = requireNotNull(_binding)
     private var currentPath = ""
     private var loadJob: Job? = null
+    private var downloadJob: Job? = null
     private lateinit var adapter: RemoteFileAdapter
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
@@ -52,7 +54,7 @@ class RemoteFragment : Fragment(), SessionAware {
                 load()
             }
         }
-        binding.statusText.setOnClickListener { (activity as? MainActivity)?.launchLogin() }
+        binding.loginButton.setOnClickListener { (activity as? MainActivity)?.launchLogin() }
         load()
     }
 
@@ -67,17 +69,24 @@ class RemoteFragment : Fragment(), SessionAware {
     }
 
     private fun load() {
+        loadJob?.cancel()
         val app = requireContext().gujiuApp
         binding.pathText.text = if (currentPath.isBlank()) "/" else "/$currentPath"
         binding.upButton.isEnabled = currentPath.isNotBlank()
         if (!app.credentialStore.hasRemoteCredential) {
             adapter.submit(emptyList())
-            showStatus(getString(R.string.no_remote_credential), clickable = true)
+            setLoading(false)
+            showStatus(getString(R.string.no_remote_credential))
+            binding.loginButton.visibility = View.VISIBLE
+            binding.refreshButton.isEnabled = false
+            binding.searchInput.isEnabled = false
             return
         }
 
-        loadJob?.cancel()
+        binding.loginButton.visibility = View.GONE
+        binding.searchInput.isEnabled = true
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            hideStatus()
             setLoading(true)
             runCatching {
                 app.apiClientFactory.service().listFiles(
@@ -91,8 +100,12 @@ class RemoteFragment : Fragment(), SessionAware {
                     compareByDescending<RemoteFileItem> { it.isDirectory }.thenBy { it.name.lowercase() },
                 )
                 adapter.submit(sorted)
-                if (sorted.isEmpty()) showStatus(getString(R.string.empty_remote)) else hideStatus()
+                if (sorted.isEmpty()) {
+                    val message = if (binding.searchInput.text.isNullOrBlank()) R.string.empty_remote else R.string.no_search_results
+                    showStatus(getString(message))
+                }
             }.onFailure { error ->
+                if (error is CancellationException) throw error
                 adapter.submit(emptyList())
                 showStatus(getString(R.string.load_failed, error.message ?: getString(R.string.unknown_error)))
             }
@@ -101,25 +114,22 @@ class RemoteFragment : Fragment(), SessionAware {
     }
 
     private fun download(item: RemoteFileItem) {
+        if (downloadJob?.isActive == true) return
         val app = requireContext().gujiuApp
+        showTransfer(getString(R.string.download_started, item.name))
         AppToast.show(requireContext(), getString(R.string.download_started, item.name))
-        viewLifecycleOwner.lifecycleScope.launch {
+        downloadJob = viewLifecycleOwner.lifecycleScope.launch {
             runCatching {
                 app.downloadRepository.download(item) { percent ->
                     activity?.runOnUiThread {
-                        binding.statusText.text = getString(R.string.download_progress, item.name, percent)
-                        binding.statusText.visibility = View.VISIBLE
+                        if (_binding != null) showTransfer(getString(R.string.download_progress, item.name, percent))
                     }
                 }
             }.onSuccess { file ->
-                AppToast.show(requireContext(), getString(R.string.download_complete, file.name), long = true)
-                hideStatus()
+                showTransfer(getString(R.string.download_complete, file.name))
             }.onFailure { error ->
-                AppToast.show(
-                    requireContext(),
-                    getString(R.string.download_failed, error.message ?: getString(R.string.unknown_error)),
-                    long = true,
-                )
+                if (error is CancellationException) throw error
+                showTransfer(getString(R.string.download_failed, error.message ?: getString(R.string.unknown_error)))
             }
         }
     }
@@ -129,15 +139,18 @@ class RemoteFragment : Fragment(), SessionAware {
         binding.refreshButton.isEnabled = !loading
     }
 
-    private fun showStatus(text: String, clickable: Boolean = false) {
+    private fun showTransfer(text: String) {
+        binding.transferStatus.text = text
+        binding.transferStatus.visibility = View.VISIBLE
+    }
+
+    private fun showStatus(text: String) {
         binding.statusText.text = text
         binding.statusText.visibility = View.VISIBLE
-        binding.statusText.isClickable = clickable
     }
 
     private fun hideStatus() {
         binding.statusText.visibility = View.GONE
-        binding.statusText.isClickable = false
     }
 
     override fun onDestroyView() {

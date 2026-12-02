@@ -21,9 +21,9 @@
     <string name="login_title">连接服务器</string>
     <string name="login_subtitle">请输入服务器地址和账户信息。应用不会内置或记录密码。</string>
     <string name="login_failed">登录失败，请检查地址、账户或网络。</string>
-    <string name="invalid_server_url">请输入有效的 http 或 https 地址。</string>
+    <string name="invalid_server_url">请输入有效的 HTTPS 地址。</string>
     <string name="not_logged_in">尚未登录，远程文件不可用。</string>
-    <string name="no_remote_credential">未配置应用令牌，也尚未登录。点此使用可选账户登录。</string>
+    <string name="no_remote_credential">登录后即可浏览远程文件。已下载的 PDF 可在本地书库打开。</string>
     <string name="logged_in_as">已登录：%1$s</string>
     <string name="server_saved">服务器地址已保存。</string>
     <string name="download">下载</string>
@@ -76,7 +76,10 @@
     <string name="annotation_off">浏览模式；单指平移，双指缩放。</string>
     <string name="pdf_open_failed">无法打开 PDF：%1$s</string>
     <string name="unknown_error">未知错误</string>
+    <string name="no_search_results">没有匹配的 PDF 或文件夹。</string>
+    <string name="file_actions">%1$s 的更多操作</string>
+    <string name="credentials_required">请输入用户名和密码。</string>
     <string name="folder">文件夹</string>
     <string name="pdf_file">PDF 文件</string>
-    <string name="settings_note">核心浏览和下载使用构建时注入的应用专用令牌；账户登录仅用于可选的管理功能。调试版本允许 HTTP 和用户证书，正式版本仅允许 HTTPS，JWT 使用 Android Keystore 加密保存。</string>
+    <string name="settings_note">核心浏览和下载使用构建时注入的应用专用令牌；账户登录仅用于可选的管理功能。连接使用 HTTPS，账户令牌使用 Android Keystore 加密保存。</string>
 </resources>

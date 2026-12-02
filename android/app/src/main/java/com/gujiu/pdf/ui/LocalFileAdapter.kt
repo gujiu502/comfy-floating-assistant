@@ -31,8 +31,8 @@ class LocalFileAdapter(
             binding.fileIcon.setImageResource(R.drawable.ic_pdf)
             binding.nameText.text = file.name
             binding.metaText.text = PathFileUtils.formatBytes(file.length())
-            binding.actionButton.setImageResource(android.R.drawable.ic_menu_more)
-            binding.actionButton.contentDescription = binding.root.context.getString(R.string.nav_settings)
+            binding.actionButton.setImageResource(R.drawable.ic_file_more)
+            binding.actionButton.contentDescription = binding.root.context.getString(R.string.file_actions, file.name)
             binding.root.setOnClickListener { onOpen(file) }
             binding.actionButton.setOnClickListener { onMenu(file, it) }
         }

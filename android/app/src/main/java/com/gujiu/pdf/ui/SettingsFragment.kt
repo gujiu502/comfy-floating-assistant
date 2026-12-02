@@ -37,6 +37,7 @@ class SettingsFragment : Fragment(), SessionAware {
     private fun saveServer() {
         val normalized = runCatching {
             PathFileUtils.normalizeServerUrl(binding.serverInput.text?.toString().orEmpty())
+                .also { require(it.startsWith("https://")) }
         }.getOrElse {
             binding.serverLayout.error = getString(R.string.invalid_server_url)
             return
