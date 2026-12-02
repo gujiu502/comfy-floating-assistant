@@ -23,8 +23,8 @@ android {
         applicationId = "com.gujiu.imagegen"
         minSdk = 24
         targetSdk = 36
-        versionCode = providers.environmentVariable("IMAGEGEN_VERSION_CODE").map(String::toInt).orElse(10001).get()
-        versionName = providers.environmentVariable("IMAGEGEN_VERSION_NAME").orElse("1.0.1").get()
+        versionCode = providers.environmentVariable("IMAGEGEN_VERSION_CODE").map(String::toInt).orElse(10002).get()
+        versionName = providers.environmentVariable("IMAGEGEN_VERSION_NAME").orElse("1.0.2").get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_REPO_OWNER", "\"gujiu502\"")
@@ -32,6 +32,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".studio"
+        }
         release {
             isMinifyEnabled = true
             signingConfig = signingConfigs.getByName("release")

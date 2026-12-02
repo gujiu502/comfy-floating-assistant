@@ -1,5 +1,7 @@
-﻿package com.gujiu.imagegen.ui
+package com.gujiu.imagegen.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -12,6 +14,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.ViewConfiguration
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
@@ -67,6 +74,9 @@ class FloatingComfyService : Service() {
     private var runningRun: QueuedRun? = null
     private var nextRunId = 0
     private var lastStatusText: String? = null
+    private var lastStatusTone = UiTone.NEUTRAL
+    private var refreshing = false
+    private var translating = false
 
     private data class QueuedRun(
         val id: Int,
@@ -82,7 +92,9 @@ class FloatingComfyService : Service() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         startForeground(NOTIFICATION_ID, notification())
-        showBubble()
+        runCatching { showBubble() }
+            .onSuccess { runningState.value = true }
+            .onFailure { stopSelf() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -95,7 +107,7 @@ class FloatingComfyService : Service() {
             if (panelBinding == null) showPanel()
             updateImageSlots()
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -104,6 +116,7 @@ class FloatingComfyService : Service() {
         removePanel()
         bubbleBinding?.root?.let { runCatching { windowManager.removeView(it) } }
         bubbleBinding = null
+        runningState.value = false
         scope.cancel()
         super.onDestroy()
     }
@@ -119,8 +132,8 @@ class FloatingComfyService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = imageGenApp.settingsStore.bubbleX
-            y = imageGenApp.settingsStore.bubbleY
+            x = bubbleX(imageGenApp.settingsStore.bubbleX)
+            y = bubbleY(imageGenApp.settingsStore.bubbleY)
         }
 
         attachDragBehavior(binding.root, params)
@@ -135,6 +148,8 @@ class FloatingComfyService : Service() {
         var downRawX = 0f
         var downRawY = 0f
         var moved = false
+        val slop = ViewConfiguration.get(view.context).scaledTouchSlop
+        view.setOnClickListener { togglePanel() }
         view.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -148,16 +163,18 @@ class FloatingComfyService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - downRawX).toInt()
                     val dy = (event.rawY - downRawY).toInt()
-                    if (kotlin.math.abs(dx) > 6 || kotlin.math.abs(dy) > 6) moved = true
-                    params.x = startX + dx
-                    params.y = startY + dy
-                    windowManager.updateViewLayout(view, params)
+                    if (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop) moved = true
+                    if (moved) {
+                        params.x = bubbleX(startX + dx)
+                        params.y = bubbleY(startY + dy)
+                        windowManager.updateViewLayout(view, params)
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     imageGenApp.settingsStore.bubbleX = params.x
                     imageGenApp.settingsStore.bubbleY = params.y
-                    if (!moved) togglePanel()
+                    if (!moved) view.performClick()
                     true
                 }
                 else -> false
@@ -183,11 +200,14 @@ class FloatingComfyService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = panelX(bubble?.x ?: imageGenApp.settingsStore.bubbleX, panelWidth)
-            y = (bubble?.y ?: imageGenApp.settingsStore.bubbleY) + resources.getDimensionPixelSize(R.dimen.floating_ball_size) + dp(8)
+            val preferred = (bubble?.y ?: imageGenApp.settingsStore.bubbleY) + resources.getDimensionPixelSize(R.dimen.floating_ball_size) + dp(8)
+            y = preferred.coerceIn(dp(36), maxOf(dp(36), resources.displayMetrics.heightPixels / 5))
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            binding.root.maxHeightPx = (resources.displayMetrics.heightPixels - y - dp(74)).coerceAtLeast(dp(120))
         }
+        if (runCatching { windowManager.addView(binding.root, params) }.isFailure) return
         panelBinding = binding
         panelParams = params
-        windowManager.addView(binding.root, params)
         bindPanel(binding)
         if (workflows.isEmpty()) refreshWorkflows()
         maybeAskForScreenshot()
@@ -197,11 +217,13 @@ class FloatingComfyService : Service() {
         binding.closeButton.setOnClickListener { removePanel() }
         binding.refreshButton.setOnClickListener { refreshWorkflows() }
         binding.historyButton.setOnClickListener { toggleHistory() }
-        binding.turboButton.setOnClickListener {
-            turboMode = !turboMode
-            updateTurboButton(binding)
-            setStatus(getString(if (turboMode) R.string.turbo_on else R.string.turbo_off))
+        binding.turboButton.isChecked = turboMode
+        binding.turboButton.setOnCheckedChangeListener { _, checked ->
+            turboMode = checked
+            setStatus(getString(if (checked) R.string.turbo_on else R.string.turbo_off))
         }
+        binding.translateButton.isEnabled = !translating
+        binding.refreshButton.isEnabled = !refreshing
         binding.runButton.setOnClickListener { runSelectedWorkflow() }
         binding.translateButton.setOnClickListener { translatePrompt() }
         binding.saveOutputButton.setOnClickListener { saveOutput() }
@@ -216,11 +238,13 @@ class FloatingComfyService : Service() {
         })
         binding.useScreenshotButton.setOnClickListener {
             pendingScreenshot?.let { selectedImages[0] = it.uri }
+            pendingScreenshot = null
             binding.screenshotPromptGroup.visibility = View.GONE
             updateImageSlots()
         }
         binding.rejectScreenshotButton.setOnClickListener {
             pendingScreenshot?.let { imageGenApp.settingsStore.rejectedScreenshotUri = it.uri.toString() }
+            pendingScreenshot = null
             binding.screenshotPromptGroup.visibility = View.GONE
             openImagePicker(0)
         }
@@ -238,12 +262,14 @@ class FloatingComfyService : Service() {
         updateOutput(currentOutput)
         binding.historyGroup.visibility = if (historyVisible) View.VISIBLE else View.GONE
         updateHistory(binding)
-        updateTurboButton(binding)
         restoreStatus(binding)
     }
 
     private fun refreshWorkflows() {
         val binding = panelBinding ?: return
+        if (refreshing) return
+        refreshing = true
+        binding.refreshButton.isEnabled = false
         setStatus(getString(R.string.status_loading_workflows))
         scope.launch {
             runCatching { imageGenApp.workflowRepository.refreshWorkflows() }
@@ -264,16 +290,23 @@ class FloatingComfyService : Service() {
                     maybeAskForScreenshot()
                 }
                 .onFailure {
-                    setStatus(getString(R.string.workflow_error, it.message ?: it.javaClass.simpleName))
+                    if (it is CancellationException) throw it
+                    setStatus(getString(R.string.workflow_error, it.message ?: it.javaClass.simpleName), UiTone.ERROR)
                 }
+            refreshing = false
+            panelBinding?.refreshButton?.isEnabled = true
         }
     }
 
     private fun updateWorkflowSpinner() {
         val binding = panelBinding ?: return
-        if (workflows.isEmpty()) workflows = imageGenApp.workflowRepository.cached()
-        val labels = if (workflows.isEmpty()) listOf(getString(R.string.workflow_empty)) else workflows.map { it.summary.toString() }
-        binding.workflowSpinner.adapter = ArrayAdapter(themedContext, android.R.layout.simple_spinner_dropdown_item, labels)
+        if (workflows.isEmpty() && selectedWorkflow == null && !refreshing) workflows = imageGenApp.workflowRepository.cached()
+        selectedWorkflow = null
+        val labels = if (workflows.isEmpty()) listOf(getString(R.string.status_no_workflow)) else workflows.map { it.summary.path.substringAfterLast('/').removeSuffix(".json") }
+        binding.workflowSpinner.isEnabled = workflows.isNotEmpty()
+        binding.workflowSpinner.adapter = ArrayAdapter(themedContext, android.R.layout.simple_spinner_item, labels).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
         val lastPath = imageGenApp.settingsStore.lastWorkflowPath
         val selectedIndex = workflows.indexOfFirst { it.summary.path == lastPath }.takeIf { it >= 0 } ?: 0
         if (workflows.isNotEmpty()) {
@@ -292,6 +325,7 @@ class FloatingComfyService : Service() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         updateWorkflowMeta()
+        updateImageSlots()
     }
 
     private fun updateWorkflowMeta() {
@@ -307,11 +341,19 @@ class FloatingComfyService : Service() {
 
     private fun maybeAskForScreenshot() {
         val binding = panelBinding ?: return
-        val workflow = selectedWorkflow ?: return
-        if (workflow.summary.requiredImageCount == 0 || selectedImages[0] != null) return
-        val candidate = ScreenshotFinder(this).latestScreenshot(
+        val workflow = selectedWorkflow
+        if (workflow == null || workflow.summary.requiredImageCount == 0 || selectedImages[0] != null) {
+            pendingScreenshot = null
+            binding.screenshotPromptGroup.visibility = View.GONE
+            return
+        }
+        val candidate = runCatching { ScreenshotFinder(this).latestScreenshot(
             rejectedUri = imageGenApp.settingsStore.rejectedScreenshotUri,
-        ) ?: return
+        ) }.getOrNull() ?: run {
+            pendingScreenshot = null
+            binding.screenshotPromptGroup.visibility = View.GONE
+            return
+        }
         pendingScreenshot = candidate
         binding.screenshotPromptGroup.visibility = View.VISIBLE
         binding.screenshotPreview.setImageURI(candidate.uri)
@@ -320,6 +362,8 @@ class FloatingComfyService : Service() {
     private fun updateImageSlots() {
         val binding = panelBinding ?: return
         val slots = selectedWorkflow?.summary?.imageSlots.orEmpty()
+        binding.imageSlots.visibility = if (slots.isEmpty()) View.GONE else View.VISIBLE
+        binding.imageSlotsLabel.visibility = binding.imageSlots.visibility
         imageSlotViews(binding).forEachIndexed { index, view ->
             val slot = slots.getOrNull(index)
             view.visibility = if (slot != null) View.VISIBLE else View.GONE
@@ -332,6 +376,7 @@ class FloatingComfyService : Service() {
             } else {
                 getString(R.string.slot_selected, index + 1)
             }
+            view.contentDescription = view.text
         }
     }
 
@@ -347,7 +392,7 @@ class FloatingComfyService : Service() {
             .firstOrNull { (index, slot) -> slot.required && imageUris.getOrNull(index) == null }
             ?.index ?: -1
         if (missing >= 0) {
-            setStatus(getString(R.string.pick_image))
+            setStatus(getString(R.string.missing_image, missing + 1), UiTone.ERROR)
             openImagePicker(missing)
             return
         }
@@ -392,18 +437,18 @@ class FloatingComfyService : Service() {
                             }
                         }
                     },
-                )
+                ).let { file -> withContext(Dispatchers.IO) { imageGenApp.generatedHistoryStore.remember(file) } }
             }
             if (runningRun?.id != next.id) return@launch
-            result.onSuccess { file ->
-                val historyFile = imageGenApp.generatedHistoryStore.remember(file)
+            result.onSuccess { historyFile ->
                 currentOutput = historyFile
                 next.progressPercent = 100
                 next.progressText = getString(R.string.status_ready)
-                updateOutput(historyFile)
-                setStatus(if (runQueue.isEmpty()) getString(R.string.queue_done) else getString(R.string.queue_next, runQueue.size))
+                updateOutput(historyFile, reveal = true)
+                setStatus(if (runQueue.isEmpty()) getString(R.string.queue_done) else getString(R.string.queue_next, runQueue.size), UiTone.SUCCESS)
             }.onFailure {
-                setStatus(getString(R.string.queue_failed, it.message ?: it.javaClass.simpleName))
+                if (it is CancellationException) throw it
+                setStatus(getString(R.string.queue_failed, it.message ?: it.javaClass.simpleName), UiTone.ERROR)
             }
             runningRun = null
             updateHistory()
@@ -415,7 +460,7 @@ class FloatingComfyService : Service() {
         run.progressText = message
         progressPercent(message)?.let { run.progressPercent = it }
         val percent = if (run.progressPercent > 0) " ${run.progressPercent}%" else ""
-        val waiting = if (runQueue.isEmpty()) "" else " · waiting ${runQueue.size}"
+        val waiting = if (runQueue.isEmpty()) "" else " · " + getString(R.string.queue_waiting_count, runQueue.size)
         setStatus("$message$percent$waiting")
         updateQueueList()
     }
@@ -427,13 +472,14 @@ class FloatingComfyService : Service() {
         return ((value * 100f) / max).toInt().coerceIn(0, 100)
     }
 
-    private fun setStatus(message: String) {
+    private fun setStatus(message: String, tone: UiTone = UiTone.NEUTRAL) {
         lastStatusText = message
-        panelBinding?.statusText?.text = message
+        lastStatusTone = tone
+        panelBinding?.statusText?.showStudioStatus(message, tone)
     }
 
     private fun restoreStatus(binding: ViewFloatingPanelBinding) {
-        binding.statusText.text = lastStatusText ?: getString(R.string.status_ready)
+        binding.statusText.showStudioStatus(lastStatusText ?: getString(R.string.status_ready), lastStatusTone)
         updateQueueList(binding)
     }
 
@@ -500,7 +546,7 @@ class FloatingComfyService : Service() {
             addView(ProgressBar(themedContext, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = if (isRunning) run.progressPercent else 0
-                isIndeterminate = false
+                isIndeterminate = isRunning && run.progressPercent == 0
             }, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(6),
@@ -522,26 +568,26 @@ class FloatingComfyService : Service() {
             return
         }
 
+        if (translating) return
+        translating = true
         binding.translateButton.isEnabled = false
         setStatus(getString(R.string.status_translating))
         scope.launch {
             runCatching { imageGenApp.translateClient.zhToEn(original) }
                 .onSuccess { translated ->
-                    binding.promptInput.setText(translated)
-                    binding.promptInput.setSelection(translated.length)
-                    setStatus(getString(R.string.status_translated))
+                    if (imageGenApp.settingsStore.lastPrompt.trim() == original) {
+                        imageGenApp.settingsStore.lastPrompt = translated
+                        panelBinding?.promptInput?.apply { setText(translated); setSelection(translated.length) }
+                        setStatus(getString(R.string.status_translated), UiTone.SUCCESS)
+                    } else setStatus(getString(R.string.translate_conflict))
                 }
                 .onFailure {
-                    setStatus(it.message ?: it.javaClass.simpleName)
+                    if (it is CancellationException) throw it
+                    setStatus(getString(R.string.translate_error, it.message ?: it.javaClass.simpleName), UiTone.ERROR)
                 }
-            binding.translateButton.isEnabled = true
+            translating = false
+            panelBinding?.translateButton?.isEnabled = true
         }
-    }
-
-    private fun updateTurboButton(panel: ViewFloatingPanelBinding? = panelBinding) {
-        val binding = panel ?: return
-        binding.turboButton.isChecked = turboMode
-        binding.turboButton.alpha = if (turboMode) 1f else 0.45f
     }
 
     private fun saveOutput() {
@@ -551,9 +597,21 @@ class FloatingComfyService : Service() {
             setStatus(getString(R.string.status_no_output))
             return
         }
-        runCatching { imageGenApp.imageStore.saveToGallery(file) }
-            .onSuccess { setStatus(getString(R.string.status_saved)) }
-            .onFailure { setStatus(it.message ?: it.javaClass.simpleName) }
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            setStatus(getString(R.string.legacy_save_permission), UiTone.ERROR)
+            return
+        }
+        binding.saveOutputButton.isEnabled = false
+        setStatus(getString(R.string.save_busy))
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { imageGenApp.imageStore.saveToGallery(file) } }
+                .onSuccess { setStatus(getString(R.string.status_saved), UiTone.SUCCESS) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    setStatus(it.message ?: it.javaClass.simpleName, UiTone.ERROR)
+                }
+            panelBinding?.saveOutputButton?.isEnabled = true
+        }
     }
 
     private fun shareOutput() {
@@ -570,8 +628,9 @@ class FloatingComfyService : Service() {
         }
     }
 
-    private fun updateOutput(file: File?) {
+    private fun updateOutput(file: File?, reveal: Boolean = false) {
         val binding = panelBinding ?: return
+        binding.outputLabel.visibility = if (file == null) View.GONE else View.VISIBLE
         if (file == null) {
             binding.outputPreview.visibility = View.GONE
             binding.outputActions.visibility = View.GONE
@@ -579,6 +638,7 @@ class FloatingComfyService : Service() {
             binding.outputPreview.visibility = View.VISIBLE
             binding.outputActions.visibility = View.VISIBLE
             binding.outputPreview.setImageURI(Uri.fromFile(file))
+            if (reveal) binding.root.post { binding.root.smoothScrollTo(0, binding.outputLabel.top) }
         }
     }
 
@@ -602,16 +662,20 @@ class FloatingComfyService : Service() {
         binding.historyStrip.removeAllViews()
         binding.historyEmptyText.visibility = if (images.isEmpty() && !hasQueue) View.VISIBLE else View.GONE
         binding.historyScroll.visibility = if (images.isEmpty()) View.GONE else View.VISIBLE
-        images.forEach { file ->
+        images.forEachIndexed { index, file ->
             val thumbnail = ImageView(themedContext).apply {
                 setBackgroundResource(R.drawable.bg_preview)
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                contentDescription = getString(R.string.history)
+                contentDescription = getString(R.string.history_image, index + 1)
+                alpha = if (file == currentOutput) 1f else 0.76f
                 setImageURI(Uri.fromFile(file))
                 setOnClickListener {
                     currentOutput = file
-                    updateOutput(file)
-                    setStatus(getString(R.string.history_selected))
+                    updateOutput(file, reveal = true)
+                    setStatus(getString(R.string.history_selected), UiTone.SUCCESS)
+                    for (child in 0 until binding.historyStrip.childCount) {
+                        binding.historyStrip.getChildAt(child).alpha = if (child == index) 1f else 0.76f
+                    }
                 }
             }
             val params = LinearLayout.LayoutParams(dp(92), dp(92)).apply {
@@ -626,7 +690,10 @@ class FloatingComfyService : Service() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(EXTRA_SLOT_INDEX, slotIndex)
         removePanel()
-        startActivity(intent)
+        runCatching { startActivity(intent) }.onFailure {
+            showPanel()
+            setStatus(it.message ?: it.javaClass.simpleName, UiTone.ERROR)
+        }
     }
 
     private fun removePanel() {
@@ -670,7 +737,7 @@ class FloatingComfyService : Service() {
 
     private fun panelWidth(): Int {
         val maxWidth = resources.displayMetrics.widthPixels - dp(32)
-        return minOf(resources.getDimensionPixelSize(R.dimen.floating_panel_width), maxWidth)
+        return minOf(resources.getDimensionPixelSize(R.dimen.floating_panel_width), maxWidth).coerceAtLeast(dp(180))
     }
 
     private fun panelX(anchorX: Int, panelWidth: Int): Int {
@@ -679,10 +746,16 @@ class FloatingComfyService : Service() {
         return anchorX.coerceIn(margin, maxX)
     }
 
+    private fun bubbleX(value: Int): Int = value.coerceIn(0, (resources.displayMetrics.widthPixels - dp(56)).coerceAtLeast(0))
+    private fun bubbleY(value: Int): Int = value.coerceIn(dp(28), (resources.displayMetrics.heightPixels - dp(100)).coerceAtLeast(dp(28)))
+
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private val runningState = MutableStateFlow(false)
+        val running = runningState.asStateFlow()
+
         const val ACTION_IMAGE_PICKED = "com.gujiu.imagegen.action.IMAGE_PICKED"
         const val EXTRA_SLOT_INDEX = "slot_index"
         const val EXTRA_IMAGE_URI = "image_uri"

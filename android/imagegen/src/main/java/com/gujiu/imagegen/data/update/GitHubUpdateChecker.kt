@@ -1,12 +1,16 @@
 package com.gujiu.imagegen.data.update
 
 import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import com.google.gson.annotations.SerializedName
 import com.gujiu.imagegen.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
@@ -21,6 +25,7 @@ class GitHubUpdateChecker(private val context: Context) {
         .readTimeout(120, TimeUnit.SECONDS)
         .writeTimeout(120, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .followSslRedirects(false)
         .build()
 
     private val api = Retrofit.Builder()
@@ -48,21 +53,54 @@ class GitHubUpdateChecker(private val context: Context) {
     }
 
     suspend fun download(update: AppUpdate): File = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url(update.downloadUrl)
-            .header("Accept", "application/octet-stream")
-            .build()
-        val response = okHttp.newCall(request).execute()
-        if (!response.isSuccessful) throw IOException("GitHub download HTTP ${response.code}")
-        val body = response.body
-        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        dir.listFiles().orEmpty().forEach { runCatching { it.delete() } }
-        val target = File(dir, update.assetName.sanitizeApkName())
-        body.byteStream().use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
+        val source = update.downloadUrl.toHttpUrlOrNull()
+        if (source?.scheme != "https" || source.host != "github.com") {
+            throw IOException("Invalid update source")
         }
-        if (target.length() == 0L) throw IOException("Downloaded APK is empty")
-        target
+        val request = Request.Builder().url(source).header("Accept", "application/octet-stream").build()
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val target = File(dir, update.assetName.sanitizeApkName())
+        val staging = File(dir, target.name + ".partial.apk")
+        try {
+            okHttp.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) throw IOException("GitHub download HTTP " + response.code)
+                if (response.request.url.scheme != "https") throw IOException("Insecure update redirect")
+                response.body.byteStream().use { input ->
+                    staging.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            validateUpdate(staging)
+            if (target.exists() && !target.delete()) throw IOException("Unable to replace cached update")
+            if (!staging.renameTo(target)) throw IOException("Unable to stage verified update")
+            target
+        } finally {
+            if (staging.exists()) staging.delete()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun validateUpdate(file: File) {
+        if (file.length() == 0L) throw IOException("Downloaded APK is empty")
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val apk = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: throw IOException("Invalid update APK")
+        val installed = pm.getPackageInfo(context.packageName, flags)
+        if (apk.packageName != installed.packageName || versionCode(apk) <= versionCode(installed)) {
+            throw IOException("Update APK package or version does not match")
+        }
+        val expected = currentCertificateSet(installed)
+        val actual = currentCertificateSet(apk)
+        if (expected.isEmpty() || actual != expected) throw IOException("Update APK signing certificate does not match")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun versionCode(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+
+    @Suppress("DEPRECATION")
+    private fun currentCertificateSet(info: PackageInfo): Set<String> {
+        val signers = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+        return signers.orEmpty().map { it.toCharsString() }.toSet()
     }
 
     private fun String.sanitizeApkName(): String =

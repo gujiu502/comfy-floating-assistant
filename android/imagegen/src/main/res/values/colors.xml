@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#5645D4</color>
-    <color name="primary_pressed">#4534B3</color>
+    <color name="primary">#5D40D2</color>
+    <color name="primary_pressed">#4830AF</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="canvas">#FFFFFF</color>
-    <color name="surface">#F6F5F4</color>
-    <color name="surface_soft">#FAFAF9</color>
-    <color name="hairline">#E5E3DF</color>
-    <color name="hairline_strong">#C8C4BE</color>
-    <color name="ink">#1A1A1A</color>
-    <color name="charcoal">#37352F</color>
-    <color name="slate">#5D5B54</color>
-    <color name="steel">#787671</color>
-    <color name="error">#E03131</color>
-    <color name="success">#1AAE39</color>
+    <color name="canvas">#FFFEFF</color>
+    <color name="surface">#EEE8FB</color>
+    <color name="surface_soft">#F6F3FB</color>
+    <color name="hairline">#D8CCE9</color>
+    <color name="hairline_strong">#847999</color>
+    <color name="ink">#201B32</color>
+    <color name="charcoal">#322846</color>
+    <color name="slate">#554B66</color>
+    <color name="steel">#655B75</color>
+    <color name="error">#A81B36</color>
+    <color name="error_surface">#FCE9EB</color>
+    <color name="success">#166345</color>
+    <color name="success_surface">#E3F5E9</color>
     <color name="floating_shadow">#33000000</color>
 </resources>

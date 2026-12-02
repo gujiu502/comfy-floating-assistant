@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="page_horizontal_margin">24dp</dimen>
+    <dimen name="page_horizontal_margin">12dp</dimen>
     <dimen name="floating_ball_size">56dp</dimen>
-    <dimen name="floating_panel_width">336dp</dimen>
+    <dimen name="floating_panel_width">410dp</dimen>
 </resources>

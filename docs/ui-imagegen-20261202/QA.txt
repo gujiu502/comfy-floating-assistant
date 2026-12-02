@@ -1,0 +1,36 @@
+Comfy Float Studio 1.0.2 validation (2026-12-02)
+================================================
+
+Baseline: gujiu502/comfy-floating-assistant tracked snapshot d2172e59ee690089f4c4fe695b9f21c87d286c32.
+Build: JDK 17, Android SDK 36, Gradle 8.13.2 AGP; no dependency downgrade.
+: imagegen targets: testDebugUnitTest and assembleDebug completed successfully.
+24 unit tests across Comfy API, workflow analysis, screenshot finder, translation, and history; zero failures.
+Android package from aapt2: com.gujiu.imagegen.studio, versionName 1.0.2, versionCode 10002, minSdk 24, targetSdk 36.
+APK Signature Scheme v2 verified with apksigner; independently generated QA debug certificate, not production signing.
+
+Actual preview comparison:
+- Read the three ImgGen design references (settings, workflow overlay, queue/results). The settings screenshot retains the three-section hierarchy, purple glyph/button, light canvas and neutral/green/red roles. Native Android settings retain their stock styling.
+- Overlay screenshot shows the collapsed purple bubble, rounded white work area, actual workflow chooser, labels and touch targets. The fixture advertises one required image, so only one image slot appears. Text-only fixture removes the slots.
+- The queue and history states are displayed in the actual floating pane, rather than the illustrative concept's mock tabs. Preview auto-scrolls after a run because the original initial QA exposed results below the fold.
+- The distinction between green status, red error and muted guidance is present in native Android views and never asserted from a static mock alone.
+
+Scope and limits:
+- Android 15 emulator only (single 420x900 test profile), synthetic workflows and media; no production server, real device, real media, or real translation.
+- System document chooser / Android share targets and production updater rejection/acceptance paths were inspected in code, not end-to-end verified with a real remote account or marketplace. Android 7–9 gallery permission handling was not exercised.
+- Source retains the separate legacy PDF module and its server unchanged; no legacy deployment.
+- Track Git history and production signer unchanged. No Git push, GitHub release, real app installation, or automated credentials copied.
+
+The native emulator log below records observed assertions, not assumed coverage.
+
+PASS: status_text: 輸入有效的 http:// 或 https:// 伺服器網址。
+PASS: status_text: 已連線 · ComfyUI 可用
+PASS: status_text: 已載入 2 個工作流程
+PASS: service_status_text: 懸浮服務執行中 · 點懸浮球開啟工作台
+PASS: output_label: 生成結果
+PASS: status_text: 已儲存到相簿
+PASS: status_text: 生成失敗：Synthetic workflow rejected for QA
+PASS: service_status_text: 懸浮服務未啟用
+PASS: Settings validation, healthy connection, refreshing workflows, actual bubble, fake workflow run/output/save and service stop
+
+Emulator screenshots: 01-settings-default.png, 02-settings-invalid.png, 03-settings-connected.png, 04-overlay-permission-handoff.png, 05-bubble-active.png, 06-floating-workspace.png, 07-empty-history.png, 08-queue.png, 09-generated.png, 10-failure.png
+MediaStore query: Row: 0 _display_name=fixture-2.png
